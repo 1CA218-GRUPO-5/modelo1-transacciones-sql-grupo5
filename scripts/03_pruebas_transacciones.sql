@@ -274,7 +274,14 @@ GO
    inventario; cancelarlos "devolvería" unidades que nunca salieron.
    Esperado:   error 50003.
    ===================================================================== */
-DECLARE @pedido int = (SELECT MIN(SalesOrderID) FROM SalesLT.SalesOrderHeader), @resultado nvarchar(400);
+-- Un pedido ORIGINAL: el de número más bajo que NO creó este sistema
+-- (los pedidos de las pruebas tienen números bajos, 13, 16..., así que
+--  MIN(SalesOrderID) a secas tomaba uno propio ya cancelado → error 50004).
+DECLARE @pedido int = (SELECT MIN(h.SalesOrderID) FROM SalesLT.SalesOrderHeader AS h
+                        WHERE NOT EXISTS (SELECT 1 FROM Proyecto.Auditoria AS a
+                                           WHERE a.Operacion = 'CREAR_PEDIDO'
+                                             AND a.Referencia = h.SalesOrderID)),
+        @resultado nvarchar(400);
 
 BEGIN TRY
     EXEC Proyecto.usp_CancelarPedido @SalesOrderID = @pedido;
